@@ -16,6 +16,7 @@
     user-select: none;
 }
 
+/* Enhanced mobile responsiveness */
 @media (max-width: 768px) {
     .option {
         will-change: transform, box-shadow, border-color;
@@ -23,15 +24,64 @@
         min-height: 3.5rem;
         display: flex;
         align-items: center;
+        font-size: clamp(0.9rem, 3vw, 1.1rem);
+        padding: clamp(0.75rem, 2.5vw, 1.25rem);
+        margin-bottom: 0.75rem;
+    }
+    
+    .option-content {
+        gap: clamp(1rem, 3vw, 1.5rem);
+    }
+    
+    .option-letter {
+        width: clamp(28px, 6vw, 32px);
+        height: clamp(28px, 6vw, 32px);
+        font-size: clamp(0.875rem, 2.5vw, 1rem);
+    }
+    
+    .option-text {
+        font-size: clamp(0.9rem, 3vw, 1.1rem);
+        line-height: 1.4;
     }
 }
 
-/* Touch device optimizations */
+/* Extra small screens */
+@media (max-width: 480px) {
+    .option {
+        min-height: 3rem;
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .option-content {
+        gap: 1rem;
+    }
+    
+    .option-letter {
+        width: 26px;
+        height: 26px;
+        font-size: 0.8rem;
+    }
+    
+    .option-text {
+        font-size: 0.9rem;
+    }
+}
+
+/* Enhanced Touch device optimizations */
 @media (hover: none) {
     .option:active {
         transform: scale(0.98);
         background: #E0E7FF;
         border-color: #6366F1;
+    }
+    
+    .option.touch-active {
+        transform: scale(0.95) translateZ(0);
+        background: #E0E7FF;
+        border-color: #6366F1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        transition: all 0.1s ease-out;
     }
 }
 

@@ -289,9 +289,47 @@ class Quiz {
         
         option.dataset.index = index;
         
-        // Mouse click handler
-        option.addEventListener('click', () => {
-            if (!this.hasAnswered) {
+        // Enhanced touch and click handling for mobile devices
+        let touchStartTime = 0;
+        let touchMoved = false;
+        
+        // Touch start handler
+        option.addEventListener('touchstart', (e) => {
+            touchStartTime = Date.now();
+            touchMoved = false;
+            
+            // Add immediate visual feedback for touch
+            option.classList.add('touch-active');
+            
+            // Prevent default to avoid double-tap zoom
+            e.preventDefault();
+        }, { passive: false });
+        
+        // Touch move handler
+        option.addEventListener('touchmove', (e) => {
+            touchMoved = true;
+            option.classList.remove('touch-active');
+        }, { passive: true });
+        
+        // Touch end handler
+        option.addEventListener('touchend', (e) => {
+            const touchDuration = Date.now() - touchStartTime;
+            
+            // Remove touch feedback
+            option.classList.remove('touch-active');
+            
+            // Only trigger if it was a quick tap and didn't move much
+            if (!touchMoved && touchDuration < 500 && !this.hasAnswered) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.selectAnswer(option, index);
+            }
+        }, { passive: false });
+        
+        // Mouse click handler (for desktop)
+        option.addEventListener('click', (e) => {
+            // Only handle click if it wasn't already handled by touch
+            if (!this.hasAnswered && !touchMoved) {
                 this.selectAnswer(option, index);
             }
         });
@@ -336,12 +374,15 @@ class Quiz {
         if (selectedIndex === correctAnswerIndex) {
             this.score++;
             selectedOption.classList.add('correct');
-            this.triggerConfetti();
+            // Use enhanced confetti function
+            celebrateCorrectAnswer(selectedOption);
         } else {
             selectedOption.classList.add('incorrect');
             const correctOption = this.optionsContainer.children[correctAnswerIndex];
             if (correctOption) {
                 correctOption.classList.add('correct');
+                // Add celebration for correct answer reveal
+                celebrateCorrectAnswer(correctOption);
             }
         }
         

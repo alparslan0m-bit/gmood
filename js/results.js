@@ -57,6 +57,9 @@ class Results {
         
         // Animate score counter
         this.animateScore(score);
+        
+        // Trigger celebration animation based on performance
+        celebrateQuizCompletion(score, total);
     }
 
     animateScore(targetScore) {

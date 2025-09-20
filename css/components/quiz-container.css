@@ -214,66 +214,90 @@
 /* Quiz Dark Mode Toggle Styles */
 .quiz-dark-toggle {
     position: relative;
-    background: none;
-    padding: 0.5rem;
+    padding: 0.75rem;
     cursor: pointer;
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    background: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid rgba(99, 102, 241, 0.3);
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     margin-left: 1rem;
 }
 
 .quiz-dark-toggle:hover {
-    background: rgba(255, 255, 255, 0.25);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(99, 102, 241, 0.5);
+    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.25);
+    transform: translateY(-2px) scale(1.05);
 }
 
 .quiz-dark-toggle:active {
-    transform: translateY(0);
+    transform: translateY(-1px) scale(1.02);
 }
 
 .quiz-dark-toggle svg {
     width: 24px;
     height: 24px;
-    color: #ffffff;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: #6366F1;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    transition: all 0.3s ease;
 }
 
 .quiz-dark-toggle:hover svg {
     transform: scale(1.1);
     color: #ffffff;
+    opacity: 1;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
 }
 
 /* Ensure the sun/moon icons follow the same behavior as the header toggle */
+.quiz-dark-toggle:hover svg {
+    color: #4F46E5;
+    transform: translate(-50%, -50%) scale(1.1);
+}
+
 .quiz-dark-toggle .sun-icon {
-    display: none;
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0deg);
 }
 
 .quiz-dark-toggle .moon-icon {
-    display: block;
-}
-
-body.dark-mode .quiz-dark-toggle .sun-icon {
-    display: block;
-}
-
-body.dark-mode .quiz-dark-toggle .moon-icon {
-    display: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(180deg);
 }
 
 body.dark-mode .quiz-dark-toggle {
-    background: rgba(0, 0, 0, 0.2);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+body.dark-mode .quiz-dark-toggle:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+body.dark-mode .quiz-dark-toggle svg {
+    color: #ffffff;
+}
+
+body.dark-mode .quiz-dark-toggle .sun-icon {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(180deg);
+}
+
+body.dark-mode .quiz-dark-toggle .moon-icon {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0deg);
 }

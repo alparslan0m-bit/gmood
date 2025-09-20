@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - MCQ App</title>
+    <link rel="stylesheet" href="./css/main.css">
+    <style>
+        body { background: linear-gradient(135deg, #0b0d12 0%, #0a0b10 100%); color: #eaeef6; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif; }
+        .admin-container { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+        .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .title { font-size: 24px; font-weight: 700; letter-spacing: .3px; }
+        .subtitle { color: #9aa3b2; font-size: 13px; }
+        .card { background: #13141a; border: 1px solid #23252e; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.3); overflow: hidden; }
+        .card .card-header { padding: 14px 16px; border-bottom: 1px solid #23252e; display: flex; align-items: center; justify-content: space-between; }
+        .card .card-body { padding: 16px; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        label { font-size: 13px; color: #9aa3b2; display: block; margin: 8px 0 6px; }
+        input, textarea, select { width: 100%; margin: 0 0 8px; padding: 10px 12px; color: #eaeef6; background: #0f1117; border: 1px solid #23252e; border-radius: 10px; outline: none; }
+        input:focus, textarea:focus, select:focus { border-color: #4c6bff; box-shadow: 0 0 0 3px rgba(76,107,255,.15); }
+        .toolbar { display: flex; align-items: center; gap: 8px; }
+        .btn { padding: 10px 14px; border-radius: 10px; border: 1px solid #23252e; background: #191b22; color: #eaeef6; cursor: pointer; transition: .15s ease; }
+        .btn:hover { background: #202330; }
+        .btn-primary { background: linear-gradient(180deg, #6c8cff, #4c6bff); border: none; box-shadow: 0 8px 18px rgba(108,140,255,.25); }
+        .btn-danger { background: linear-gradient(180deg, #ff6b6b, #ef4444); border: none; }
+        .divider { height: 1px; background: #23252e; margin: 14px 0; }
+        .questions { margin-top: 12px; display: grid; gap: 10px; }
+        .question { padding: 12px; background: #0f1117; border: 1px solid #23252e; border-radius: 10px; }
+        .question .row { grid-template-columns: 1fr 1fr; }
+        .question-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .badge { font-size: 12px; color: #a7f3d0; background: rgba(34,197,94,.12); padding: 4px 8px; border: 1px solid rgba(34,197,94,.35); border-radius: 8px; }
+        .toast { position: fixed; right: 16px; bottom: 16px; background: #13141a; border: 1px solid #23252e; box-shadow: 0 10px 30px rgba(0,0,0,.3); padding: 10px 14px; border-radius: 12px; display: none; }
+        .toast.show { display: block; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .back-btn { background: linear-gradient(180deg, #6b7280, #4b5563); border: none; }
+        .go-to-lecture-btn { background: linear-gradient(180deg, #10b981, #059669); border: none; }
+        .go-to-lecture-btn:disabled { background: #374151; color: #6b7280; cursor: not-allowed; }
+    </style>
+    <script>
+        async function fetchJSON(url, opts) {
+            const res = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts));
+            if (!res.ok) throw new Error('Request failed');
+            return res.json();
+        }
+        async function loadYears() {
+            const years = await fetchJSON('/api/admin/years');
+            const select = document.getElementById('year');
+            select.innerHTML = '';
+            years.forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y.id; opt.textContent = y.name; select.appendChild(opt);
+            });
+            updateModules();
+        }
+        function getYear(years, yearId) { return years.find(y => y.id === yearId); }
+        function getModule(year, moduleId) { return (year.modules||[]).find(m => m.id === moduleId); }
+        function getSubject(module, subjectId) { return (module.subjects||[]).find(s => s.id === subjectId); }
+        async function updateModules() {
+            const years = await fetchJSON('/api/admin/years');
+            const yearId = document.getElementById('year').value;
+            const year = getYear(years, yearId) || { modules: [] };
+            const select = document.getElementById('module');
+            select.innerHTML = '';
+            (year.modules || []).forEach(m => {
+                const opt = document.createElement('option'); opt.value = m.id; opt.textContent = m.name; select.appendChild(opt);
+            });
+            updateSubjects();
+        }
+        async function updateSubjects() {
+            const years = await fetchJSON('/api/admin/years');
+            const yearId = document.getElementById('year').value;
+            const moduleId = document.getElementById('module').value;
+            const year = getYear(years, yearId) || { modules: [] };
+            const module = getModule(year, moduleId) || { subjects: [] };
+            const select = document.getElementById('subject');
+            select.innerHTML = '';
+            (module.subjects || []).forEach(s => {
+                const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name; select.appendChild(opt);
+            });
+            updateLecturesList();
+        }
+
+        async function updateLecturesList() {
+            const years = await fetchJSON('/api/admin/years');
+            const yearId = document.getElementById('year').value;
+            const moduleId = document.getElementById('module').value;
+            const subjectId = document.getElementById('subject').value;
+            const year = getYear(years, yearId) || { modules: [] };
+            const module = getModule(year, moduleId) || { subjects: [] };
+            const subject = getSubject(module, subjectId) || { lectures: [] };
+            const select = document.getElementById('lectureSelect');
+            select.innerHTML = '';
+            (subject.lectures || []).forEach(l => {
+                const opt = document.createElement('option'); opt.value = l.id; opt.textContent = l.name; select.appendChild(opt);
+            });
+            // Update Go to Lecture button state
+            updateGoToLectureButton();
+        }
+
+        function updateGoToLectureButton() {
+            const lectureSelect = document.getElementById('lectureSelect');
+            const goToLectureBtn = document.getElementById('goToLectureBtn');
+            goToLectureBtn.disabled = !lectureSelect.value;
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function goToLecture() {
+            const lectureId = document.getElementById('lectureSelect').value;
+            if (!lectureId) return;
+            loadLectureDetails(lectureId);
+            showPage('lecturePage');
+        }
+
+        async function loadLectureDetails(lectureId) {
+            if (!lectureId) return;
+            const lecture = await fetchJSON(`/api/lectures/${encodeURIComponent(lectureId)}`);
+            document.getElementById('lectureName').value = lecture.name || '';
+            // Rebuild questions list
+            const container = document.getElementById('questions');
+            container.innerHTML = '';
+            (lecture.questions || []).forEach((q, idx) => {
+                const div = document.createElement('div');
+                div.className = 'question';
+                div.innerHTML = `
+                    <div class="question-header">
+                        <span class="subtitle">Question ${idx + 1}</span>
+                        <button class="btn btn-danger" onclick="removeQuestion(this)" title="Delete Question">×</button>
+                    </div>
+                    <input placeholder="Question text" class="q-text" value="${q.text ? q.text.replace(/"/g, '&quot;') : ''}">
+                    <div class="row">
+                        <input placeholder="Option A" class="q-opt" value="${q.options?.[0] ?? ''}">
+                        <input placeholder="Option B" class="q-opt" value="${q.options?.[1] ?? ''}">
+                    </div>
+                    <div class="row">
+                        <input placeholder="Option C" class="q-opt" value="${q.options?.[2] ?? ''}">
+                        <input placeholder="Option D" class="q-opt" value="${q.options?.[3] ?? ''}">
+                    </div>
+                    <label>Correct Answer Index (0-3)</label>
+                    <input type="number" min="0" max="3" value="${typeof q.correctAnswer === 'number' ? q.correctAnswer : 0}" class="q-correct">
+                `;
+                container.appendChild(div);
+            });
+            if (!lecture.questions || lecture.questions.length === 0) {
+                addQuestionRow();
+            }
+        }
+        function addQuestionRow() {
+            const container = document.getElementById('questions');
+            const idx = container.children.length;
+            const div = document.createElement('div');
+            div.className = 'question';
+            div.innerHTML = `
+                <div class="question-header">
+                    <span class="subtitle">Question ${idx + 1}</span>
+                    <button class="btn btn-danger" onclick="removeQuestion(this)" title="Delete Question">×</button>
+                </div>
+                <input placeholder="Question text" class="q-text">
+                <div class="row">
+                    <input placeholder="Option A" class="q-opt">
+                    <input placeholder="Option B" class="q-opt">
+                </div>
+                <div class="row">
+                    <input placeholder="Option C" class="q-opt">
+                    <input placeholder="Option D" class="q-opt">
+                </div>
+                <label>Correct Answer Index (0-3)</label>
+                <input type="number" min="0" max="3" value="0" class="q-correct">
+            `;
+            container.appendChild(div);
+        }
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast show';
+            setTimeout(() => { t.className = 'toast'; }, 2000);
+        }
+        async function createLecture() {
+            const id = document.getElementById('lectureId').value.trim();
+            const name = document.getElementById('lectureName').value.trim();
+            const questions = Array.from(document.querySelectorAll('#questions .question')).map(q => ({
+                id: crypto.randomUUID(),
+                text: q.querySelector('.q-text').value,
+                options: Array.from(q.querySelectorAll('.q-opt')).map(i => i.value),
+                correctAnswer: Number(q.querySelector('.q-correct').value || 0)
+            }));
+            if (!id || !name) { alert('Lecture id and name are required'); return; }
+            // Smart upsert: try update first, then create
+            let updated = false;
+            try {
+                await fetchJSON(`/api/admin/lectures/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ name, questions }) });
+                updated = true;
+            } catch (e) {
+            await fetchJSON('/api/admin/lectures', { method: 'POST', body: JSON.stringify({ id, name, questions }) });
+            }
+            const yearId = document.getElementById('year').value;
+            const moduleId = document.getElementById('module').value;
+            const subjectId = document.getElementById('subject').value;
+            await fetchJSON(`/api/admin/subjects/${encodeURIComponent(yearId)}/${encodeURIComponent(moduleId)}/${encodeURIComponent(subjectId)}/lectures`, { method: 'POST', body: JSON.stringify({ lectureId: id, lectureName: name }) });
+            showToast(updated ? 'Lecture updated and ensured attached' : 'Lecture created and attached');
+        }
+        function removeQuestion(btn) {
+            const block = btn.closest('.question');
+            if (block && block.parentElement) {
+                block.parentElement.removeChild(block);
+                // Renumber remaining questions
+                const questions = document.querySelectorAll('#questions .question');
+                questions.forEach((q, index) => {
+                    const header = q.querySelector('.question-header .subtitle');
+                    if (header) header.textContent = `Question ${index + 1}`;
+                });
+            }
+        }
+
+        async function addLecture() {
+            const yearId = document.getElementById('year').value;
+            const moduleId = document.getElementById('module').value;
+            const subjectId = document.getElementById('subject').value;
+            if (!yearId || !moduleId || !subjectId) { alert('Select year, module, and subject first'); return; }
+            const id = prompt('New Lecture ID (e.g., y1m21s1l1)');
+            if (!id) return;
+            const name = prompt('New Lecture Name');
+            if (!name) return;
+            try {
+                await fetchJSON('/api/admin/lectures', { method: 'POST', body: JSON.stringify({ id, name, questions: [] }) });
+                await fetchJSON(`/api/admin/subjects/${encodeURIComponent(yearId)}/${encodeURIComponent(moduleId)}/${encodeURIComponent(subjectId)}/lectures`, { method: 'POST', body: JSON.stringify({ lectureId: id, lectureName: name }) });
+                document.getElementById('lectureName').value = name;
+                // Refresh lectures list and select the newly added lecture
+                await updateLecturesList();
+                const lectureSelect = document.getElementById('lectureSelect');
+                lectureSelect.value = id;
+                updateGoToLectureButton();
+                showToast('Lecture created and attached');
+            } catch (e) {
+                alert('Failed to create lecture');
+            }
+        }
+        window.addEventListener('DOMContentLoaded', () => {
+            loadYears();
+            document.getElementById('year').addEventListener('change', updateModules);
+            document.getElementById('module').addEventListener('change', updateSubjects);
+            document.getElementById('addQuestion').addEventListener('click', addQuestionRow);
+            document.getElementById('saveLecture').addEventListener('click', createLecture);
+            document.getElementById('addModuleBtn').addEventListener('click', addModule);
+            document.getElementById('addSubjectBtn').addEventListener('click', addSubject);
+            document.getElementById('addLectureBtn').addEventListener('click', addLecture);
+            document.getElementById('lectureSelect').addEventListener('change', updateGoToLectureButton);
+            document.getElementById('goToLectureBtn').addEventListener('click', goToLecture);
+            addQuestionRow();
+        });
+
+        async function addModule() {
+            const yearId = document.getElementById('year').value;
+            if (!yearId) { alert('Select a year first'); return; }
+            const id = prompt('New Module ID (e.g., y1m21)');
+            if (!id) return;
+            const name = prompt('New Module Name');
+            if (!name) return;
+            try {
+                await fetchJSON(`/api/admin/years/${encodeURIComponent(yearId)}/modules`, { method: 'POST', body: JSON.stringify({ id, name }) });
+                showToast('Module created');
+                await updateModules();
+            } catch (e) {
+                alert('Failed to create module');
+            }
+        }
+
+        async function addSubject() {
+            const yearId = document.getElementById('year').value;
+            const moduleId = document.getElementById('module').value;
+            if (!yearId || !moduleId) { alert('Select a year and module first'); return; }
+            const id = prompt('New Subject ID (e.g., y1m21s1)');
+            if (!id) return;
+            const name = prompt('New Subject Name');
+            if (!name) return;
+            try {
+                await fetchJSON(`/api/admin/years/${encodeURIComponent(yearId)}/modules/${encodeURIComponent(moduleId)}/subjects`, { method: 'POST', body: JSON.stringify({ id, name }) });
+                showToast('Subject created');
+                await updateSubjects();
+            } catch (e) {
+                alert('Failed to create subject');
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Selection Page -->
+        <div id="selectionPage" class="page active">
+            <div class="page-header">
+                <div>
+                    <div class="title">Admin Panel</div>
+                    <div class="subtitle">Select a lecture to edit</div>
+                </div>
+                <div class="toolbar">
+                    <button class="btn" id="btn-reload">Reload</button>
+                    <a class="btn" href="/" target="_blank">Open App</a>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="subtitle">Selection</div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div>
+                            <label>Year</label>
+                            <select id="year"></select>
+                        </div>
+                        <div>
+                            <label>Module</label>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <select id="module" style="flex:1 1 auto;"></select>
+                                <button class="btn" id="addModuleBtn" title="Add Module">+ Module</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label>Subject</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <select id="subject" style="flex:1 1 auto;"></select>
+                            <button class="btn" id="addSubjectBtn" title="Add Subject">+ Subject</button>
+                            <button class="btn" id="addLectureBtn" title="Add Lecture">+ Lecture</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label>Lecture</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <select id="lectureSelect" style="flex:1 1 auto;"></select>
+                            <button class="btn go-to-lecture-btn" id="goToLectureBtn" disabled>Go to Lecture</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lecture Editing Page -->
+        <div id="lecturePage" class="page">
+            <div class="page-header">
+                <div>
+                    <div class="title">Edit Lecture</div>
+                    <div class="subtitle">Modify lecture content and questions</div>
+                </div>
+                <div class="toolbar">
+                    <button class="btn back-btn" onclick="showPage('selectionPage')">← Back</button>
+                    <button class="btn btn-primary" id="saveLecture">Save Lecture</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="subtitle">Lecture Details</div>
+                </div>
+                <div class="card-body">
+                    <div>
+                        <label>Lecture Name</label>
+                        <input id="lectureName" placeholder="Lecture title">
+                    </div>
+                    <div class="divider"></div>
+                    <div>
+                        <div class="question-header">
+                            <div class="subtitle">Questions</div>
+                            <button class="btn" id="addQuestion">Add Question</button>
+                        </div>
+                        <div class="questions" id="questions"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+</body>
+</html>
+
+

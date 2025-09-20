@@ -1,5 +1,3 @@
 @echo off
-echo Opening MCQ Medical App on local server...
-echo Server should be running on http://localhost:8000
-start http://localhost:8000
+echo Use run_app.bat to start the server and open the app on http://localhost:3000
 pause

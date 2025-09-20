@@ -121,7 +121,44 @@ class MCQApp {
     }
 }
 
+// Enhanced mobile detection and initialization
+function initializeMobileOptimizations() {
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    
+    // Add mobile-specific classes to body
+    if (isMobile) {
+        document.body.classList.add('mobile-device');
+    }
+    
+    if (isIOS) {
+        document.body.classList.add('ios-device');
+    }
+    
+    // Prevent zoom on double tap for mobile
+    if (isMobile) {
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    }
+    
+    // Add touch feedback to interactive elements
+    const interactiveElements = document.querySelectorAll('.option, .btn-primary, .continue-btn, .back-btn');
+    interactiveElements.forEach(element => {
+        element.classList.add('touch-feedback', 'mobile-touch-fix');
+    });
+}
+
 // Initialize app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
+    // Initialize mobile optimizations first
+    initializeMobileOptimizations();
+    
+    // Then initialize the app
     window.app = new MCQApp();
 });

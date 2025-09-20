@@ -4,7 +4,7 @@ class Navigation {
         this.currentPath = [];
     }
 
-    showYears() {
+    async showYears() {
         this.app.showScreen('navigation-screen');
         this.currentPath = [];
         this.updateBreadcrumb();
@@ -12,11 +12,21 @@ class Navigation {
         const container = document.getElementById('cards-container');
         container.innerHTML = '';
         
-        appData.years.forEach((year) => {
-            const card = this.createCard(year.icon, year.name, `${year.modules.length} Modules`);
-            card.addEventListener('click', () => this.showModules(year));
-            container.appendChild(card);
-        });
+        try {
+            const res = await fetch('/api/years');
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const years = await res.json();
+            years.forEach((year) => {
+                const card = this.createCard(year.icon || '📘', year.name, `${year.modules?.length || 0} Modules`);
+                card.addEventListener('click', () => this.showModules(year));
+                container.appendChild(card);
+            });
+            // store for subsequent navigation levels
+            this.remoteYears = years;
+        } catch (e) {
+            console.error('Failed to load years:', e);
+            container.innerHTML = '<p style="color: white; text-align: center; width: 100%;">Failed to load years. Please check server connection.</p>';
+        }
     }
 
     showModules(year) {
@@ -69,51 +79,50 @@ class Navigation {
         return;
     }
 
-    subject.lectures.forEach(lecture => {
+        subject.lectures.forEach(lecture => {
         const card = this.createCard('📝', lecture.name, 'Fetching questions...');
         container.appendChild(card);
         
-        // Asynchronously fetch the JSON data for each lecture
-        fetch(lecture.path)
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json();
-            })
-            .then(data => {
-                // Attach the fetched questions to the lecture object
-                lecture.questions = data.questions;
-                
-                const questions = lecture.questions;
-                if (questions && questions.length > 0) {
-                    const questionCount = questions.length;
-                    const description = `${questionCount} Questions`;
+            // Fetch lecture questions from API
+            fetch(`/api/lectures/${encodeURIComponent(lecture.id)}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    lecture.questions = data.questions || [];
                     
-                    card.querySelector('.card-description').textContent = description;
-                    card.style.cursor = 'pointer';
-                    card.classList.add('active'); 
-                    
-                    card.addEventListener('click', () => {
-                        this.app.startQuiz(questions, {
-                            year: year.name,
-                            module: module.name,
-                            subject: subject.name,
-                            lecture: lecture.name
+                    const questions = lecture.questions;
+                    if (questions && questions.length > 0) {
+                        const questionCount = questions.length;
+                        const description = `${questionCount} Questions`;
+                        
+                        card.querySelector('.card-description').textContent = description;
+                        card.style.cursor = 'pointer';
+                        card.classList.add('active'); 
+                        
+                        card.addEventListener('click', () => {
+                            this.app.startQuiz(questions, {
+                                year: year.name,
+                                module: module.name,
+                                subject: subject.name,
+                                lecture: lecture.name
+                            });
                         });
-                    });
-                } else {
-                    card.querySelector('.card-description').textContent = 'No questions found';
+                    } else {
+                        card.querySelector('.card-description').textContent = 'No questions found';
+                        card.style.opacity = '0.6';
+                        card.style.cursor = 'not-allowed';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching lecture data:', error);
+                    card.querySelector('.card-description').textContent = 'Failed to load questions';
                     card.style.opacity = '0.6';
                     card.style.cursor = 'not-allowed';
-                }
-            })
-            .catch(error => {
-                console.error('Error fetching lecture data:', error);
-                card.querySelector('.card-description').textContent = 'Failed to load questions';
-                card.style.opacity = '0.6';
-                card.style.cursor = 'not-allowed';
-            });
+                });
     });
 }
 
